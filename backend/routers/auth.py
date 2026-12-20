@@ -33,7 +33,15 @@ async def me(owner: dict | None = Depends(session_owner)):
 
 
 @router.post("/logout", status_code=204)
-async def logout(response: Response):
-    """Idempotent: clears the cookie whether or not the session was still valid."""
+async def logout(
+    response: Response,
+    owner: dict | None = Depends(session_owner),
+):
+    """Revoke this owner's existing sessions, then clear the browser cookie."""
+    if owner:
+        await db.owners.update_one(
+            {"id": owner["id"]},
+            {"$inc": {"session_version": 1}},
+        )
     clear_session_cookie(response)
     return None

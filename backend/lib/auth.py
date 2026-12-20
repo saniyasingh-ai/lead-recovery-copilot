@@ -45,6 +45,7 @@ def create_session_token(owner: dict) -> str:
     payload = {
         "sub": owner["id"],
         "email": owner["email"],
+        "ver": owner.get("session_version", 0),
         "exp": datetime.now(timezone.utc) + timedelta(days=SESSION_DAYS),
     }
     return jwt.encode(payload, _secret(), algorithm=JWT_ALGORITHM)
@@ -77,13 +78,18 @@ def _decode(request: Request) -> dict | None:
         return None
 
 
+def _session_version_matches(payload: dict, owner: dict) -> bool:
+    """Reject previously issued tokens after the owner signs out."""
+    return payload.get("ver", 0) == owner.get("session_version", 0)
+
+
 async def session_owner(request: Request) -> dict | None:
     """The signed-in owner document, or None — never raises."""
     payload = _decode(request)
     if not payload:
         return None
     owner = await db.owners.find_one({"id": payload.get("sub")})
-    if not owner:
+    if not owner or not _session_version_matches(payload, owner):
         return None
     owner.pop("_id", None)
     owner.pop("password_hash", None)

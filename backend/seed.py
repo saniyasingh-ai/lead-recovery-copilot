@@ -42,7 +42,7 @@ async def main() -> None:
             {
                 "id": owner_id,
                 "email": owner_email,
-                "password_hash": hash_password(OWNER_PASSWORD),
+                "password_hash": hash_password(owner_password),
                 "created_at": now_utc(),
             }
         )

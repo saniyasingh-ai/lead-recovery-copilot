@@ -6,7 +6,7 @@ I built this project to work on a practical business problem: businesses can los
 
 ## What it does
 
-- Capture a new enquiry through a public enquiry form.
+- Capture a new enquiry through a public enquiry form with a hidden honeypot spam field and request throttling.
 - Keep lead details and status in one dashboard.
 - Search leads and filter them by status.
 - Track overdue and upcoming follow-ups.
@@ -14,6 +14,7 @@ I built this project to work on a practical business problem: businesses can los
 - Show basic lead counts and follow-up reminders.
 - Edit the business profile and service list.
 - Protect owner-only dashboard actions with a signed session cookie.
+- Throttle repeated login attempts and public enquiry submissions.
 - Generate a draft customer acknowledgement and follow-up recommendation through an owner-only Gemini API endpoint.
 
 The current version supports in-app reminders and message text/prefill workflows. It does **not** send email or SMS automatically.
@@ -66,14 +67,14 @@ Backend tests live in `backend/tests/`. From the backend directory, run:
 pytest tests/test_auth_security.py tests/test_cors_config.py
 ```
 
-The security tests cover signing-key validation, token expiry and tampering, cookie flags, password verification, and explicit-origin CORS configuration. They are committed to the repository; run them in your configured backend environment to confirm the result.
+The security tests cover signing-key validation, token expiry and tampering, cookie flags, password verification, explicit-origin CORS configuration, request throttling, and honeypot payload handling. They are committed to the repository; run them in your configured backend environment to confirm the result.
 
 ## Current scope and limitations
 
 - Email and SMS delivery are not implemented; reminders are shown in the app.
 - The current data model is designed around one business owner/account, not multi-tenant SaaS isolation.
 - Demo leads are sample data and should not be presented as real customer activity.
-- This is a working portfolio project, not a claim of production readiness. Before using it with real customer data, add deployment-specific monitoring, login rate limiting, backup/recovery procedures, and a full security review.
+- This is a working portfolio project, not a claim of production readiness. The current rate limiter is per-process and resets on restart; use shared Redis/Valkey throttling before scaling to multiple backend instances. Before using it with real customer data, add deployment-specific monitoring, backup/recovery procedures, tenant isolation if supporting multiple businesses, and a full security review.
 
 ## Why I built it
 

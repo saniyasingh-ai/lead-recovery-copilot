@@ -17,7 +17,7 @@ load_dotenv(ROOT_DIR / '.env')
 
 # MongoDB connection
 from lib.db import client, db, ensure_indexes
-from routers import auth, business, leads
+from routers import ai, auth, business, leads
 from lib.auth import _secret
 
 
@@ -63,10 +63,11 @@ async def get_status_checks():
     status_checks = await db.status_checks.find().to_list(1000)
     return [StatusCheck(**status_check) for status_check in status_checks]
 
-# Feature routers: /api/auth, /api/business, /api/leads
+# Feature routers: /api/auth, /api/business, /api/leads, /api/ai
 api_router.include_router(auth.router)
 api_router.include_router(business.router)
 api_router.include_router(leads.router)
+api_router.include_router(ai.router)
 
 # Include the router in the main app
 app.include_router(api_router)

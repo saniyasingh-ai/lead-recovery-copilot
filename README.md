@@ -14,6 +14,7 @@ I built this project to work on a practical business problem: businesses can los
 - Show basic lead counts and follow-up reminders.
 - Edit the business profile and service list.
 - Protect owner-only dashboard actions with a signed session cookie.
+- Generate a draft customer acknowledgement and follow-up recommendation through an owner-only Gemini API endpoint.
 
 The current version supports in-app reminders and message text/prefill workflows. It does **not** send email or SMS automatically.
 
@@ -25,7 +26,7 @@ The current version supports in-app reminders and message text/prefill workflows
 - **Authentication:** bcrypt password hashes and JWT-backed, HTTP-only session cookies.
 - **API:** FastAPI routes are grouped under the `/api` prefix.
 
-The public enquiry submission and business-profile read are intentionally available without signing in. Lead listing, lead updates, reminders, statistics, demo-data management and business-profile updates require an owner session.
+The public enquiry submission and business-profile read are intentionally available without signing in. Lead listing, lead updates, reminders, statistics, demo-data management, business-profile updates and the AI reply endpoint require an owner session. The AI endpoint needs a server-side `GEMINI_API_KEY`; generated replies are returned for review and are not sent automatically.
 
 ## Run locally
 
@@ -52,6 +53,8 @@ See [backend/.env.example](backend/.env.example).
 - `COOKIE_SECURE` — defaults to `true`. Set to `false` only for local HTTP development.
 - `CORS_ORIGINS` — optional comma-separated list of exact frontend origins. Leave empty for same-origin deployments. Wildcard origins are rejected because this app uses credentialed session cookies.
 - `OWNER_EMAIL` and `OWNER_PASSWORD` — required by the seed script; no default owner password is shipped.
+- `GEMINI_API_KEY` — optional; enables the AI reply endpoint. Keep it on the server and never expose it in frontend code.
+- `GEMINI_MODEL` — optional model override; the backend has fallback candidates.
 
 Never commit your real `.env` file or share production secrets.
 

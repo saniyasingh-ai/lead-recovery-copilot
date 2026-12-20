@@ -46,6 +46,8 @@ class LeadCreate(BaseModel):
     contact: str = Field(min_length=5, max_length=120)
     service: str = Field(min_length=1, max_length=80)
     message: str = Field(min_length=5, max_length=1000)
+    # Hidden form field. Legitimate visitors leave it empty; basic bots often fill it.
+    website: str = Field(default="", max_length=200, exclude=True)
 
     @field_validator("name", "service", "message")
     @classmethod

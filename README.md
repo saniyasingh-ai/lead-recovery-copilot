@@ -1,195 +1,75 @@
-# farm-ts
+# Lead Recovery Copilot
 
-Minimal split backend/frontend starter: **FastAPI + MongoDB** behind a
-**Vite + React 19 + TypeScript** frontend, joined by a small typed fetch layer
-over `/api`. This is a bare skeleton — no app features are implemented. Build on
-top of it.
+I built Lead Recovery Copilot to solve a simple problem I noticed in small service businesses: enquiries can get missed, and it is easy to forget which person needs a reply or follow-up.
 
-## Layout
+The app gives a business owner one place to collect enquiries, track their status and see which follow-ups are due. It also includes an AI-assisted reply feature, with safeguards so the generated message does not invent booking details or business policies.
 
-```
-farm-ts/
-  backend/   FastAPI + motor (async MongoDB) + Pydantic v2 — python, /root/.venv
-  frontend/  Vite + React 19 + Tailwind v4 + shadcn/ui (TypeScript strict)
-  tests/     Playwright e2e workspace (pre-scaffolded)
-```
+**Live demo:** https://stan-connect.onrender.com/
 
-## Running
+> The live demo link above is the Stan Connect deployment, not this project. A dedicated Lead Recovery Copilot demo URL still needs to be added here.
 
-Two separate processes, managed by supervisor in the pod (see "Pod conventions"
-below); to run them by hand from two terminals instead:
+## What it does
 
-```bash
-cd backend && uvicorn server:app --host 0.0.0.0 --port 8001 --reload   # http://localhost:8001
-cd frontend && yarn dev                                                # http://localhost:3000
-```
+- **Public enquiry form:** customers can submit their name, contact details, service of interest and message.
+- **Owner dashboard:** the business owner can review enquiries and manage them in one place.
+- **Lead status tracking:** enquiries can move through New, Acknowledgement Sent, Follow-up Due, Booked and Closed.
+- **Follow-up reminders:** owners can set a follow-up time and see overdue items. Booked and closed leads are not treated as active follow-ups.
+- **Quick acknowledgement:** creates a message that the owner can copy or open in a messaging app. The current flow does not send messages automatically.
+- **AI-assisted replies:** uses the lead details to draft a response. The prompt rules tell the model not to claim a booking is confirmed unless the lead is actually marked Booked, and not to guess missing details.
+- **Demo data:** clearly labelled fictional leads can be loaded to explore the dashboard without using real customer information.
 
-## The `/api` proxy convention
+## How it is built
 
-Every backend route lives under `/api` (the backend mounts one
-`APIRouter(prefix="/api")`), and the frontend dev server
-(`frontend/vite.config.ts`) proxies `/api/*` to `http://localhost:8001`. So
-frontend code always calls a **relative** path — `apiGet("/status")` →
-`/api/status` — and never an absolute backend URL. The same code works in dev
-(via the Vite proxy) and in production (once both are served behind a single
-origin).
+| Part | Technology |
+| --- | --- |
+| Backend API | Python, FastAPI, Pydantic |
+| Database | MongoDB, Motor |
+| Frontend | React 19, TypeScript, Vite |
+| UI | Tailwind CSS, shadcn/ui |
+| Data fetching | TanStack Query |
+| AI reply drafting | Gemini integration |
 
-## Backend
+The backend is split into routers, models and shared library code. The frontend keeps API calls and shared types in a separate library, with page-level screens and reusable components.
 
-FastAPI, async throughout. `python` is the app venv interpreter
-(`/root/.venv/bin/python`); backend deps are pip-installed from
-`backend/requirements.txt`.
+## A few decisions I made
 
-- **Entry point**: `backend/server.py` — creates `app = FastAPI()`, creates
-  `api_router = APIRouter(prefix="/api")`, registers routes **on the router**,
-  and calls `app.include_router(api_router)` at the bottom. CORS middleware is
-  added from `CORS_ORIGINS`. Never hang a route directly off `app` — it would
-  land outside `/api` and the Vite proxy would not reach it.
-- **The route pattern** (copy `status` in `server.py`):
-  1. a Pydantic model per request body and per response
-     (`StatusCheckCreate` / `StatusCheck`);
-  2. an `async def` handler decorated with
-     `@api_router.post("/status", response_model=StatusCheck)`;
-  3. `await` the motor call inside it.
-  FastAPI validates the request against the Pydantic model before your handler
-  runs — a malformed body never reaches your code, it gets an automatic `422`
-  with a `{"detail": [...]}` body.
-- **Growing the backend**: as `server.py` gets crowded, move models to
-  `backend/models/` and routers to `backend/routers/` (one module per resource,
-  each exporting its own `APIRouter`, mounted from `server.py` via
-  `api_router.include_router(...)` or `app.include_router(...)` with the `/api`
-  prefix preserved).
-- **MongoDB**: import the shared handle — `from lib.db import client, db`
-  (`backend/lib/db.py` self-loads `.env` before reading env). Use it from
-  `server.py`, every router, and standalone scripts like `seed.py`; never
-  construct another `AsyncIOMotorClient`. Collections are attributes:
-  `await db.status_checks.insert_one(...)`, `await db.status_checks.find().to_list(1000)`.
-  Motor connects lazily, so importing `server` never blocks on Mongo. `pymongo`
-  is installed too if you need a sync client in a script.
-- **Ids**: documents use a string `id` (`uuid4`) field, not Mongo's `ObjectId`
-  — `ObjectId` is not JSON-serializable and leaks into response bodies. Keep the
-  `uuid4` default-factory pattern from `StatusCheck`.
-- **Config**: `backend/.env` — `MONGO_URL` (connection string), `DB_NAME`
-  (database name), `CORS_ORIGINS`. `server.py` loads it with `python-dotenv`
-  above its local imports, and `lib/db.py` self-loads it so standalone scripts
-  inherit it too. The pod runs `mongod` locally, so `MONGO_URL` points at
-  `localhost`. Add new secrets/config here; read them with `os.environ`.
-- **Dates**: `backend/lib/dates.py` — `today_iso(tz=None)`. The pod clock is
-  UTC; anchor "today" server-side with this, never with client-side date math.
-- **Interactive check**: `cd /app/backend && python -c 'import server'` catches
-  syntax/import errors without waiting for the supervisor log.
+- I keep the public enquiry form separate from the owner-only lead management routes. Customer contact details should not be exposed through the public form.
+- Lead status is treated as the source of truth for booking language. An AI-generated reply must not tell someone they are booked just because they asked for an appointment.
+- Demo records are labelled as demo data so they are not confused with real customer enquiries.
+- Acknowledgement is a copy/open-message workflow in this version. It does not silently send WhatsApp, SMS or email messages.
 
-## Frontend
+## Run locally
 
-- Vite + React 19 + TypeScript strict, dev server on port `3000`.
-- Tailwind CSS v4 (via the `@tailwindcss/vite` plugin — no separate
-  `tailwind.config.js` needed) + shadcn/ui, initialized with the `base-nova`
-  style and `neutral` base color, `@` path alias (`@/*` → `src/*`) wired in both
-  `tsconfig.app.json`/`tsconfig.json` and `vite.config.ts`.
-- `react-router-dom` and `motion` are preinstalled — don't re-add them. `src/App.tsx`
-  is the `<Routes>` table and nothing else; screens live in `src/pages/*.tsx` and are
-  imported as `@/pages/<Name>`. `src/pages/Home.tsx` ships as the worked example. Add
-  a `<Route>` for every page you write, in the same edit that creates the page — a
-  page with no route is unreachable, and any URL without a matching `<Route>` renders a
-  **blank page** — `<Routes>` matches nothing and mounts nothing.
-- Components installed under `src/components/ui/`: button, card, input, label,
-  select, dialog, sheet, tabs, badge, calendar, sonner, textarea, table, popover,
-  dropdown-menu, checkbox. Add more with `npx shadcn@latest add <component>`.
-- `src/lib/api.ts` — the typed fetch layer: `apiGet<T>`, `apiPost<T>`,
-  `apiPut<T>`, `apiPatch<T>`, `apiDelete<T>`, all relative to base `/api`,
-  throwing `ApiError` (with `status` and the parsed body) on any non-2xx.
-  **Nothing infers across the Python boundary** — you declare the response type
-  yourself as a TS interface mirroring the endpoint's Pydantic model, and keeping
-  the two in sync is a manual discipline. When you change a Pydantic model,
-  change its TS interface in the same edit.
-- `src/pages/Home.tsx` is a minimal example of the wiring: TanStack Query's `useQuery`
-  with `apiGet<StatusCheck[]>("/status")` as the `queryFn`. It is a **non-blocking
-  connectivity probe**, not a proof of the round trip — the result is deliberately
-  discarded so the splash renders identically with no backend. `apiGet<T>` does no
-  runtime validation either; `T` is your assertion, not a check. See the
-  static-preview rule in `TEMPLATE.md` §4 for why no page may be gated on a fetch.
+The project uses a FastAPI backend, a React/Vite frontend and MongoDB. You will need Python, Node.js and a MongoDB connection.
 
-## TypeScript
+1. Clone the repository.
+2. Install the backend dependencies from `backend/requirements.txt`.
+3. Configure the backend environment variables in a local `.env` file. Do not commit secrets.
+4. Start the FastAPI backend.
+5. Install the frontend dependencies in `frontend/` and start the Vite development server.
 
-`frontend/tsconfig.app.json` / `tsconfig.node.json` have `strict: true`. In the
-pod:
+The exact environment variable names and start commands should be checked against the current deployment configuration before using this section as a setup guide. I am keeping this note here rather than guessing at configuration values.
 
-```bash
-cd frontend && yarn typecheck
-```
+## Tests
 
-— plain `tsc --noEmit` run from `frontend/` checks ZERO files (root tsconfig uses
-project references with `"files": []`) and exits 0 even with type errors. Always
-use `-b` for the frontend. Lint with `cd frontend && yarn lint` (oxlint).
+Backend tests use pytest. The repository also includes a frontend build and TypeScript checks.
 
-## Data fetching
+Run the checks from the relevant project directories using the scripts and test configuration in the repository. Test results should be reported only after running them against the current commit.
 
-TanStack Query is wired: `QueryClientProvider` in `src/main.tsx`, `useQuery` demo
-in `src/pages/Home.tsx` (see above). Use `useQuery`/`useMutation`, not
-fetch-in-`useEffect`.
+## Current limitations
 
-## Completion gate (tier 1)
+- Messages are drafted for the owner to review; they are not automatically sent.
+- AI output should be checked by the owner before it is sent to a customer.
+- This project is a working portfolio build, not a claim that a business has recovered a measured amount of revenue.
+- The demo records are fictional and should not be presented as real customers.
 
-When the build is complete, run tier 1 once, all in the same turn: a curl smoke
-over the key `/api` endpoints (assert status AND a response field, plus one
-negative case), `cd frontend && yarn typecheck`, and ONE happy-path browser pass
-through the core user journey. Clean on all three → finish; any failure is a real
-bug — fix it, re-run the failed check, and escalate to the testing subagent.
-No routine typecheck/lint/smoke passes during the build — tier 1 runs exactly once.
+## What I want to improve next
 
+- Add a clear first-run setup guide with the exact environment variables.
+- Add end-to-end tests for the main enquiry-to-follow-up journey.
+- Improve the deployment and demo experience so someone can try the product without needing a personal setup.
+- Add message delivery only with proper consent, provider integration and delivery-status handling.
 
-## Testing
+---
 
-Two lanes.
-
-**Backend (pytest)** — specs in `backend/tests/` as `test_*.py`, run with:
-
-```bash
-cd /app/backend && pytest
-```
-
-`backend/pytest.ini` is canonical: `addopts = -n 2 --dist loadscope` (pytest-xdist,
-already parallel — do not pass your own `-n`) and `asyncio_mode = auto` (so
-`async def test_...` needs no marker). Serial is `-n 0`, **never**
-`-p no:xdist` (that errors, because `addopts` still passes `-n`/`--dist`).
-`backend/tests/conftest.py` is pre-scaffolded — a sync `client` fixture
-(`httpx.Client` rooted at `/api`), an async `aclient`, and an `api_url()` helper,
-all pointed at `BACKEND_URL` (default `http://localhost:8001`). Tests hit the
-live uvicorn process, so the app under test is the one the browser sees. Add
-app-specific fixtures below the marker; do not re-create the file.
-
-**Frontend (Playwright)** — `/app/tests/` is pre-scaffolded:
-`playwright.config.ts` (canonical — edit the marked lines only),
-`fixtures/helpers.ts`, and a `package.json` that resolves
-`@playwright/test@1.62.0` (node_modules baked into the image). Write specs into
-`tests/e2e/`. Do NOT re-create the config/helpers or install/upgrade playwright —
-matching Chromium browsers live at `/pw-browsers`.
-
-The backend lane is pytest: this template's backend is Python, so `vitest` does
-not apply to it.
-
-## Pod conventions
-
-This template runs under supervisord in the Emergent agent pod — supersedes any
-local-run instructions above.
-
-- Backend, frontend, and `mongod` are each a supervisor program. After code or
-  config changes, restart and wait for readiness:
-
-  ```bash
-  sudo supervisorctl restart frontend backend
-  until curl -sf -o /dev/null http://localhost:3000; do sleep 2; done
-  ```
-
-- Status, only after a restart you triggered:
-  `sudo supervisorctl status frontend backend`. Logs:
-  `/var/log/supervisor/backend.err.log`, `backend.out.log`,
-  `frontend.err.log`.
-- App in a browser: the pod's preview URL (frontend, port `3000`). Backend API
-  directly at port `8001`.
-- `mongod` runs locally in the pod (`--bind_ip_all`); `MONGO_URL` in
-  `backend/.env` points at `localhost`, no separate Mongo container.
-- Both dev servers hot-reload on file edits (uvicorn `--reload` for the backend,
-  Vite HMR for the frontend); no rebuild step needed for normal iteration. A
-  restart is still needed after changing `.env`, `requirements.txt`, or
-  `vite.config.ts`.
+Built as a hands-on project to learn how a small business workflow can be turned into a usable full-stack application.

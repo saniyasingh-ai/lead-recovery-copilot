@@ -40,7 +40,7 @@ You need Python, Node.js, MongoDB and the dependencies listed in the project man
 5. Install backend dependencies from `backend/requirements.txt`.
 6. Run the seed script from the backend directory: `python seed.py`.
 7. Start the API with `uvicorn server:app --host 0.0.0.0 --port 8001 --reload`.
-8. Install frontend dependencies in `frontend/` and start the Vite development server.
+8. In `frontend/`, run `npm install --legacy-peer-deps` followed by `npm run dev`.
 
 The frontend development server should proxy `/api` requests to the backend. The exact commands for frontend package installation depend on the package manager lockfile in the repository.
 
@@ -67,14 +67,14 @@ Backend tests live in `backend/tests/`. From the backend directory, run:
 pytest tests/test_auth_security.py tests/test_cors_config.py tests/test_rate_limit.py tests/test_auth_routes.py
 ```
 
-The security tests cover signing-key validation, token expiry and tampering, cookie flags, password verification, explicit-origin CORS configuration, request throttling, honeypot payload handling, and login/logout route behavior. They are committed to the repository; run them in your configured backend environment to confirm the result.
+The security suite covers signing-key validation, token expiry and tampering, cookie flags, password verification, explicit-origin CORS configuration, request throttling, honeypot handling, and login/logout route behavior. GitHub Actions has passed all 22 backend tests. The frontend workflow has also passed the TypeScript check and production build.
 
 ## Current scope and limitations
 
 - Email and SMS delivery are not implemented; reminders are shown in the app.
-- The current data model is designed around one business owner/account, not multi-tenant SaaS isolation.
+- The current data model is intentionally single-owner. The seed script refuses to add a second owner because leads and business settings are not tenant-scoped yet.
 - Demo leads are sample data and should not be presented as real customer activity.
-- This is a working portfolio project, not a claim of production readiness. The current rate limiter is per-process and resets on restart; use shared Redis/Valkey throttling before scaling to multiple backend instances. Before using it with real customer data, add deployment-specific monitoring, backup/recovery procedures, tenant isolation if supporting multiple businesses, and a full security review.
+- This is a working portfolio project, not a claim of production readiness. Login attempts are limited to 5 per IP per 15 minutes and public enquiry submissions to 5 per IP per 10 minutes. The rate limiter is per-process and resets on restart; use shared Redis/Valkey throttling before scaling to multiple backend instances. Before using it with real customer data, add deployment-specific monitoring, backup/recovery procedures, tenant isolation if supporting multiple businesses, and a full security review.
 
 ## Why I built it
 

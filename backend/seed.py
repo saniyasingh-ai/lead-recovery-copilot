@@ -29,7 +29,7 @@ async def main() -> None:
     owner_email, owner_password = _owner_credentials()
     await ensure_indexes()
 
-    # Owner account — always reset the password so the documented login keeps working.
+    # Owner account — apply the credentials explicitly supplied by the deployer.
     existing = await db.owners.find_one({"email": owner_email})
     if existing:
         await db.owners.update_one(

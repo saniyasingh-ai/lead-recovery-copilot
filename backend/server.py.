@@ -69,12 +69,28 @@ api_router.include_router(leads.router)
 # Include the router in the main app
 app.include_router(api_router)
 
+def _cors_origins() -> list[str]:
+    """Return explicitly configured browser origins; never combine credentials with '*'.
+
+    Leave CORS_ORIGINS empty for same-origin deployments. For a separate frontend,
+    set a comma-separated list such as https://app.example.com.
+    """
+    raw_origins = os.environ.get("CORS_ORIGINS", "")
+    origins = [origin.strip().rstrip("/") for origin in raw_origins.split(",") if origin.strip()]
+    if "*" in origins:
+        raise RuntimeError(
+            "CORS_ORIGINS cannot contain '*' when credentialed session cookies are enabled. "
+            "Configure explicit frontend origins instead."
+        )
+    return origins
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_cors_origins(),
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Requested-With"],
 )
 
 # Configure logging

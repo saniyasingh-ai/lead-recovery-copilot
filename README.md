@@ -60,10 +60,10 @@ Never commit your real `.env` file or share production secrets.
 Backend tests live in `backend/tests/`. From the backend directory, run:
 
 ```bash
-pytest tests/test_auth_security.py
+pytest tests/test_auth_security.py tests/test_cors_config.py
 ```
 
-The authentication security tests cover signing-key validation, token expiry and tampering, cookie flags, and password verification. They are committed to the repository; run them in your configured backend environment to confirm the result.
+The security tests cover signing-key validation, token expiry and tampering, cookie flags, password verification, and explicit-origin CORS configuration. They are committed to the repository; run them in your configured backend environment to confirm the result.
 
 ## Current scope and limitations
 

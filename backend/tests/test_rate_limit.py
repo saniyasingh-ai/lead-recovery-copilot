@@ -10,6 +10,8 @@ from fastapi import HTTPException
 
 from lib.rate_limit import SlidingWindowLimiter
 from models.leads import LeadCreate
+from routers import leads as leads_routes
+from starlette.requests import Request
 
 
 @pytest.mark.asyncio
@@ -59,3 +61,71 @@ def test_public_enquiry_honeypot_is_optional_and_excluded_from_storage_payload()
     assert legitimate.website == ""
     assert "website" not in legitimate.model_dump()
     assert "website" not in spam.model_dump()
+
+
+def _public_request(host: str) -> Request:
+    return Request(
+        {
+            "type": "http",
+            "http_version": "1.1",
+            "method": "POST",
+            "scheme": "http",
+            "path": "/api/leads",
+            "raw_path": b"/api/leads",
+            "query_string": b"",
+            "headers": [],
+            "client": (host, 50123),
+            "server": ("testserver", 80),
+        }
+    )
+
+
+@pytest.mark.asyncio
+async def test_legitimate_public_enquiry_is_saved(monkeypatch):
+    inserted = []
+
+    class FakeLeads:
+        async def insert_one(self, document):
+            inserted.append(document)
+
+    class FakeDB:
+        leads = FakeLeads()
+
+    monkeypatch.setattr(leads_routes, "db", FakeDB())
+    payload = LeadCreate(
+        name="Alex Smith",
+        contact="alex@example.com",
+        service="Consultation",
+        message="Please contact me about your service.",
+    )
+
+    result = await leads_routes.create_lead(payload, _public_request("192.0.2.101"))
+
+    assert result.name == "Alex Smith"
+    assert len(inserted) == 1
+
+
+@pytest.mark.asyncio
+async def test_honeypot_submission_is_accepted_but_not_saved(monkeypatch):
+    inserted = []
+
+    class FakeLeads:
+        async def insert_one(self, document):
+            inserted.append(document)
+
+    class FakeDB:
+        leads = FakeLeads()
+
+    monkeypatch.setattr(leads_routes, "db", FakeDB())
+    payload = LeadCreate(
+        name="Spam Bot",
+        contact="bot@example.com",
+        service="Consultation",
+        message="Please contact me about your service.",
+        website="https://spam.example",
+    )
+
+    result = await leads_routes.create_lead(payload, _public_request("192.0.2.102"))
+
+    assert result.name == "Spam Bot"
+    assert inserted == []

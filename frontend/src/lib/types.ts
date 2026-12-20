@@ -37,6 +37,7 @@ export interface LeadCreate {
   contact: string;
   service: string;
   message: string;
+  website?: string;
 }
 
 export interface LeadUpdate {

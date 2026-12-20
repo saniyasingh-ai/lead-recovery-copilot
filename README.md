@@ -25,7 +25,7 @@ The current version supports in-app reminders and message text/prefill workflows
 - **Authentication:** bcrypt password hashes and JWT-backed, HTTP-only session cookies.
 - **API:** FastAPI routes are grouped under the `/api` prefix.
 
-The public enquiry submission and business-profile read are intentionally available without signing in. Lead listing, lead updates, reminders, statistics, demo-data management, business-profile updates and AI reply generation require an owner session.
+The public enquiry submission and business-profile read are intentionally available without signing in. Lead listing, lead updates, reminders, statistics, demo-data management and business-profile updates require an owner session.
 
 ## Run locally
 

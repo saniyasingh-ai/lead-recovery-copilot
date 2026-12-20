@@ -5,6 +5,7 @@ Idempotent — safe to re-run. Never deletes leads submitted through the public 
 """
 
 import asyncio
+import os
 import uuid
 
 from lib.auth import hash_password
@@ -13,18 +14,26 @@ from lib.demo import build_demo_leads
 from models.business import BUSINESS_ID, DEFAULT_SERVICES, Business
 from models.leads import now_utc
 
-OWNER_EMAIL = "owner@business.com"
-OWNER_PASSWORD = "password123"
+def _owner_credentials() -> tuple[str, str]:
+    """Require explicit seed credentials; never create a publicly known default account."""
+    email = os.environ.get("OWNER_EMAIL", "").strip().lower()
+    password = os.environ.get("OWNER_PASSWORD", "")
+    if not email or not password:
+        raise RuntimeError("Set OWNER_EMAIL and OWNER_PASSWORD before running seed.py.")
+    if len(password) < 12 or len(password.encode("utf-8")) > 72:
+        raise RuntimeError("OWNER_PASSWORD must be at least 12 characters and at most 72 UTF-8 bytes.")
+    return email, password
 
 
 async def main() -> None:
+    owner_email, owner_password = _owner_credentials()
     await ensure_indexes()
 
     # Owner account — always reset the password so the documented login keeps working.
-    existing = await db.owners.find_one({"email": OWNER_EMAIL})
+    existing = await db.owners.find_one({"email": owner_email})
     if existing:
         await db.owners.update_one(
-            {"id": existing["id"]}, {"$set": {"password_hash": hash_password(OWNER_PASSWORD)}}
+            {"id": existing["id"]}, {"$set": {"password_hash": hash_password(owner_password)}}
         )
         owner_id = existing["id"]
     else:
@@ -32,7 +41,7 @@ async def main() -> None:
         await db.owners.insert_one(
             {
                 "id": owner_id,
-                "email": OWNER_EMAIL,
+                "email": owner_email,
                 "password_hash": hash_password(OWNER_PASSWORD),
                 "created_at": now_utc(),
             }
@@ -53,7 +62,7 @@ async def main() -> None:
 
     total = await db.leads.count_documents({})
     print("Seed complete")
-    print(f"  owner:    id={owner_id} email={OWNER_EMAIL} password={OWNER_PASSWORD}")
+    print(f"  owner:    id={owner_id} email={owner_email} (password not displayed)")
     print(f"  business: {await db.business.find_one({'id': BUSINESS_ID})}")
     print(f"  demo leads inserted: {inserted} (existing demo: {demo_count})")
     print(f"  leads in database: {total}")

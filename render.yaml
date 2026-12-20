@@ -1,23 +1,14 @@
 services:
   - type: web
     name: lead-recovery-copilot
-    runtime: python
+    runtime: docker
     region: singapore
     plan: free
-    buildCommand: >-
-      python -m pip install --upgrade pip &&
-      python -m pip install -r backend/requirements.txt &&
-      cd frontend &&
-      npm install --legacy-peer-deps --no-audit --no-fund &&
-      npm run build
-    startCommand: cd backend && python -m uvicorn server:app --host 0.0.0.0 --port $PORT
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /healthz
     autoDeployTrigger: checksPass
     envVars:
-      - key: PYTHON_VERSION
-        value: 3.12.8
-      - key: NODE_VERSION
-        value: 22.22.0
       - key: MONGO_URL
         sync: false
       - key: DB_NAME

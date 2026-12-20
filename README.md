@@ -4,9 +4,7 @@ I built Lead Recovery Copilot to solve a simple problem I noticed in small servi
 
 The app gives a business owner one place to collect enquiries, track their status and see which follow-ups are due. It also includes an AI-assisted reply feature, with safeguards so the generated message does not invent booking details or business policies.
 
-**Live demo:** https://stan-connect.onrender.com/
-
-> The live demo link above is the Stan Connect deployment, not this project. A dedicated Lead Recovery Copilot demo URL still needs to be added here.
+**Live demo:** Not published yet.
 
 ## What it does
 
@@ -48,13 +46,11 @@ The project uses a FastAPI backend, a React/Vite frontend and MongoDB. You will 
 4. Start the FastAPI backend.
 5. Install the frontend dependencies in `frontend/` and start the Vite development server.
 
-The exact environment variable names and start commands should be checked against the current deployment configuration before using this section as a setup guide. I am keeping this note here rather than guessing at configuration values.
+The exact environment variable names and start commands still need to be verified against the current deployment configuration before I publish a copy-paste setup guide.
 
 ## Tests
 
-Backend tests use pytest. The repository also includes a frontend build and TypeScript checks.
-
-Run the checks from the relevant project directories using the scripts and test configuration in the repository. Test results should be reported only after running them against the current commit.
+Backend tests use pytest. The frontend has scripts for production builds, linting and TypeScript checks. I will add the exact commands and current results after running them against this branch.
 
 ## Current limitations
 
@@ -67,7 +63,7 @@ Run the checks from the relevant project directories using the scripts and test 
 
 - Add a clear first-run setup guide with the exact environment variables.
 - Add end-to-end tests for the main enquiry-to-follow-up journey.
-- Improve the deployment and demo experience so someone can try the product without needing a personal setup.
+- Publish a dedicated demo so someone can try the product without needing a personal setup.
 - Add message delivery only with proper consent, provider integration and delivery-status handling.
 
 ---

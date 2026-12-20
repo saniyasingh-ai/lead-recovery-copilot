@@ -11,14 +11,14 @@ from models.business import BUSINESS_ID, Business, BusinessUpdate
 router = APIRouter(prefix="/business", tags=["business"])
 
 
-async def _load_business() -> Business:
+async def load_business() -> Business:
     doc = await db.business.find_one({"id": BUSINESS_ID})
     return Business(**doc) if doc else Business()
 
 
 @router.get("", response_model=Business)
 async def get_business():
-    return await _load_business()
+    return await load_business()
 
 
 @router.put("", response_model=Business)

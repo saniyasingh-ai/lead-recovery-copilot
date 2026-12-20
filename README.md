@@ -67,7 +67,7 @@ Backend tests live in `backend/tests/`. From the backend directory, run:
 pytest tests/test_auth_security.py tests/test_cors_config.py tests/test_rate_limit.py tests/test_auth_routes.py
 ```
 
-The security suite covers signing-key validation, token expiry and tampering, cookie flags, password verification, explicit-origin CORS configuration, request throttling, honeypot handling, and login/logout route behavior. GitHub Actions has passed all 22 backend tests. The frontend workflow has also passed the TypeScript check and production build.
+The security suite covers signing-key validation, token expiry and tampering, cookie flags, password verification, explicit-origin CORS configuration, request throttling, honeypot handling, login/logout route behavior, and database-aware health checks. GitHub Actions verifies the backend tests and frontend TypeScript/build steps on every push and pull request.
 
 ## Current scope and limitations
 

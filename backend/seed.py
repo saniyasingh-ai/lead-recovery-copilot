@@ -29,8 +29,15 @@ async def main() -> None:
     owner_email, owner_password = _owner_credentials()
     await ensure_indexes()
 
-    # Owner account — apply the credentials explicitly supplied by the deployer.
+    # This version is deliberately single-owner. Do not silently add another owner
+    # who would share the same unscoped leads and business collections.
+    owner_count = await db.owners.count_documents({})
     existing = await db.owners.find_one({"email": owner_email})
+    if owner_count > 1 or (owner_count == 1 and not existing):
+        raise RuntimeError(
+            "This project currently supports exactly one owner account. "
+            "Multi-business accounts require tenant-scoped data migration first."
+        )
     if existing:
         await db.owners.update_one(
             {"id": existing["id"]}, {"$set": {"password_hash": hash_password(owner_password)}}

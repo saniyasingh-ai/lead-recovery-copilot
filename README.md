@@ -23,7 +23,7 @@ The current version supports in-app reminders and message text/prefill workflows
 - **Frontend:** React, TypeScript and Vite.
 - **Backend:** Python, FastAPI and Pydantic.
 - **Database:** MongoDB through Motor.
-- **Authentication:** bcrypt password hashes and JWT-backed, HTTP-only session cookies.
+- **Authentication:** bcrypt password hashes and JWT-backed, HTTP-only session cookies with server-side revocation on logout.
 - **API:** FastAPI routes are grouped under the `/api` prefix.
 
 The public enquiry submission and business-profile read are intentionally available without signing in. Lead listing, lead updates, reminders, statistics, demo-data management, business-profile updates and the AI reply endpoint require an owner session. The AI endpoint needs a server-side `GEMINI_API_KEY`; generated replies are returned for review and are not sent automatically.

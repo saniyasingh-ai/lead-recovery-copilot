@@ -90,3 +90,26 @@ export interface LoginRequest {
   email: string;
   password: string;
 }
+
+
+export interface AiAnalysis {
+  customer_intent: string;
+  requested_service: string;
+  urgency: "low" | "normal" | "high";
+  booking_likelihood: "low" | "medium" | "high";
+  booking_likelihood_reason: string;
+  recommended_next_action: string;
+}
+
+export interface AiReply {
+  analysis: AiAnalysis;
+  acknowledgement: string;
+  follow_up_action: string;
+  follow_up_timing: string;
+  model: string;
+  generated_at: string;
+  lead_id: string;
+  lead_status: string;
+  lead_is_booked: boolean;
+  requested_service_from_lead: string | null;
+}

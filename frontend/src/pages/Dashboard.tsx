@@ -8,7 +8,7 @@ import { LeadActionModal } from "@/components/LeadActionModal";
 import { LeadStatusBadge } from "@/components/LeadStatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { apiGet } from "@/lib/api";
+import { apiPost } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { BUSINESS_KEY, fetchBusiness, fetchLeadStats, fetchLeads, fetchReminders, LEAD_STATS_KEY, LEADS_KEY, REMINDERS_KEY, useClearDemoLeads, useSeedDemoLeads } from "@/lib/leads";
 import { formatDateTime, followUpState, relativeTime } from "@/lib/format";
@@ -41,12 +41,12 @@ export default function Dashboard() {
   async function generateReply(lead: Lead) {
     setAiBusy(true);
     try {
-      const result = await apiGet<never>("/auth/me"); // session preflight; AI generation is a POST below.
-      void result;
-      const reply = await (await import("@/lib/api")).apiPost<AiReply>("/ai/reply", { lead_id: lead.id });
+      const reply = await apiPost<AiReply>("/ai/reply", { lead_id: lead.id });
       setAiReply(reply);
     } catch {
       setAiReply(null);
+      const { toast } = await import("sonner");
+      toast.error("AI reply could not be generated. Check the Gemini API key and try again.");
     } finally {
       setAiBusy(false);
     }

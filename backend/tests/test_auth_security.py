@@ -90,7 +90,9 @@ def test_expired_session_is_rejected(monkeypatch):
 def test_tampered_session_is_rejected(monkeypatch):
     monkeypatch.setenv("JWT_SECRET", "test-secret-that-is-at-least-32-chars")
     token = auth.create_session_token({"id": "owner-123", "email": "owner@example.com"})
-    tampered = token[:-1] + ("a" if token[-1] != "a" else "b")
+    header, payload, signature = token.split(".")
+    replacement = "a" if signature[0] != "a" else "b"
+    tampered = ".".join((header, payload, replacement + signature[1:]))
 
     assert auth._decode(_request_with_cookie(tampered)) is None
 

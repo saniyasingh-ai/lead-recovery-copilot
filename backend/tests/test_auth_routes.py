@@ -45,7 +45,14 @@ async def test_login_sets_session_cookie_for_valid_credentials(monkeypatch):
         assert query == {"email": "owner@example.com"}
         return owner
 
-    monkeypatch.setattr(auth_routes.db.owners, "find_one", find_one)
+    class FakeOwners:
+        async def find_one(self, query):
+            return await find_one(query)
+
+    class FakeDB:
+        owners = FakeOwners()
+
+    monkeypatch.setattr(auth_routes, "db", FakeDB())
     response = Response()
 
     result = await auth_routes.login(
@@ -63,7 +70,14 @@ async def test_login_rejects_invalid_credentials(monkeypatch):
     async def find_one(_query):
         return None
 
-    monkeypatch.setattr(auth_routes.db.owners, "find_one", find_one)
+    class FakeOwners:
+        async def find_one(self, query):
+            return await find_one(query)
+
+    class FakeDB:
+        owners = FakeOwners()
+
+    monkeypatch.setattr(auth_routes, "db", FakeDB())
 
     with pytest.raises(HTTPException) as exc:
         await auth_routes.login(
@@ -91,7 +105,10 @@ async def test_logout_increments_session_version(monkeypatch):
         async def update_one(self, query, update):
             updates.append((query, update))
 
-    monkeypatch.setattr(auth_routes.db, "owners", Owners())
+    class FakeDB:
+        owners = Owners()
+
+    monkeypatch.setattr(auth_routes, "db", FakeDB())
     response = Response()
 
     await auth_routes.logout(

@@ -8,11 +8,12 @@ visitor of the enquiry form.
 import re
 from datetime import timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pymongo import ReturnDocument
 
 from lib.auth import get_current_owner
 from lib.db import db
+from lib.rate_limit import limit_public_enquiry
 from lib.demo import build_demo_leads
 from models.leads import (
     INACTIVE_STATUSES,
@@ -53,9 +54,13 @@ async def _find_lead(lead_id: str) -> dict:
 
 
 @router.post("", response_model=Lead)
-async def create_lead(payload: LeadCreate):
-    """Public enquiry form submission — validated by Pydantic before we get here."""
-    lead = Lead(**payload.model_dump())
+async def create_lead(payload: LeadCreate, request: Request):
+    """Public enquiry form submission with IP throttling and a honeypot field."""
+    await limit_public_enquiry(request)
+    lead = Lead(**payload.model_dump(exclude={"website"}))
+    # Quietly accept but discard automated submissions that fill the hidden honeypot.
+    if payload.website:
+        return lead
     await db.leads.insert_one(lead.model_dump())
     return lead
 

@@ -6,6 +6,8 @@ from starlette.middleware.cors import CORSMiddleware
 import os
 import logging
 from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from typing import List
 import uuid
@@ -25,13 +27,25 @@ from lib.auth import _secret
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     _secret()  # Fail startup immediately if the session signing secret is missing or weak.
-    app.state.index_task = asyncio.create_task(ensure_indexes())  # background: a big index build must not block boot
+    await db.command("ping")  # Do not accept traffic until the database is reachable.
+    await ensure_indexes()
     yield
     client.close()
 
 
 # Create the main app without a prefix
 app = FastAPI(lifespan=lifespan)
+
+@app.get("/healthz", include_in_schema=False)
+async def healthz():
+    """Render health check: report healthy only when MongoDB responds."""
+    try:
+        await db.command("ping")
+    except Exception:
+        logger.exception("Health check could not reach MongoDB")
+        return JSONResponse(status_code=503, content={"status": "unhealthy", "database": "unavailable"})
+    return {"status": "ok", "database": "ok"}
+
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
@@ -71,6 +85,12 @@ api_router.include_router(ai.router)
 
 # Include the router in the main app
 app.include_router(api_router)
+
+# In production, serve the compiled React app from the same origin as /api.
+# This keeps the httpOnly session cookie first-party and avoids cross-site cookie/CORS issues.
+FRONTEND_DIST = ROOT_DIR.parent / "frontend" / "dist"
+if FRONTEND_DIST.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")
 
 def _cors_origins() -> list[str]:
     """Return explicitly configured browser origins; never combine credentials with '*'.

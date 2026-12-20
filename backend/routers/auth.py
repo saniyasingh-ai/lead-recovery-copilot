@@ -1,6 +1,6 @@
 """Owner authentication routes — session cookie only, no tokens in JSON."""
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from lib.auth import (
     clear_session_cookie,
@@ -10,13 +10,15 @@ from lib.auth import (
     verify_password,
 )
 from lib.db import db
+from lib.rate_limit import limit_login
 from models.auth import LoginRequest, Owner, SessionInfo
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/login", response_model=Owner)
-async def login(payload: LoginRequest, response: Response):
+async def login(payload: LoginRequest, request: Request, response: Response):
+    await limit_login(request)
     owner = await db.owners.find_one({"email": payload.email.lower()})
     if not owner or not verify_password(payload.password, owner.get("password_hash", "")):
         raise HTTPException(status_code=401, detail="Incorrect email or password.")

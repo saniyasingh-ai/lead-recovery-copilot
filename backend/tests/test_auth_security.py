@@ -108,6 +108,28 @@ def test_session_cookie_is_http_only_secure_and_same_site_lax(monkeypatch):
     assert "samesite=lax" in cookie.lower()
 
 
+def test_session_token_carries_owner_session_version(monkeypatch):
+    monkeypatch.setenv("JWT_SECRET", "test-secret-that-is-at-least-32-chars")
+    token = auth.create_session_token(
+        {"id": "owner-123", "email": "owner@example.com", "session_version": 4}
+    )
+    payload = jwt.decode(
+        token,
+        "test-secret-that-is-at-least-32-chars",
+        algorithms=[auth.JWT_ALGORITHM],
+    )
+
+    assert payload["ver"] == 4
+
+
+def test_old_session_version_is_rejected_after_logout():
+    assert auth._session_version_matches({"ver": 0}, {"session_version": 0})
+    assert not auth._session_version_matches({"ver": 0}, {"session_version": 1})
+    # Tokens issued before the version claim remain valid until the first revocation.
+    assert auth._session_version_matches({}, {"session_version": 0})
+    assert not auth._session_version_matches({}, {"session_version": 1})
+
+
 def test_password_hash_verifies_and_malformed_hash_fails():
     password_hash = auth.hash_password("correct horse battery staple")
 

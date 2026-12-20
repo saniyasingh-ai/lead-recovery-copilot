@@ -21,7 +21,13 @@ SESSION_DAYS = 7
 
 
 def _secret() -> str:
-    return os.environ.get("JWT_SECRET", "mlr-dev-secret-change-me")
+    """Require a deployment-specific signing key; never fall back to a public default."""
+    secret = os.environ.get("JWT_SECRET", "").strip()
+    if len(secret) < 32:
+        raise RuntimeError(
+            "JWT_SECRET must be configured with at least 32 characters."
+        )
+    return secret
 
 
 def hash_password(password: str) -> str:
@@ -50,7 +56,8 @@ def set_session_cookie(response: Response, token: str) -> None:
         value=token,
         httponly=True,
         samesite="lax",
-        secure=False,  # works on both the http pod and the https preview
+        # HTTPS by default. Set COOKIE_SECURE=false only for local HTTP development.
+        secure=os.environ.get("COOKIE_SECURE", "true").strip().lower() == "true",
         max_age=SESSION_DAYS * 24 * 3600,
         path="/",
     )
